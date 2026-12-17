@@ -98,3 +98,8 @@ context.SchauspielerFilmes
         Name = "asdhigo"
    }
 };</code></pre>
+
+
+
+*On Cascade*
+-> Für Foreign Key Delete
