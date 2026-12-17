@@ -1,0 +1,100 @@
+*Arbeiten mit Entity Framework bei DB First*
+-> Microsoft.EntityFrameworkCore.SqlServer (Nuget manager) installieren - kompatible version
+-> Microsoft.EntityFrameworkCore.Tools installieren - selbe Version
+
+<pre><code>scaffold-dbcontext -provider Microsoft.EntityFrameworkCore.SqlServer -connection "Server=(localdb)\MSSQLLocalDB;Database=IHRDBNAME;Trusted_Connection=True;" -OutputDir Models</code></pre>
+<pre><code>Innitial Catalog=IHRDBNAME;Integrated Security=True; - statt database und trustedConnection</code></pre>
+-> In NuGet Paket-Manager-Konsole
+-> wenn man DB ändert muss man nochmals scuffold Befehl ausführen
+
+<pre><code>add-migration InitialMigration</code></pre>
+
+-> Anleitung wie DB auf/umgebaut wird
+-> Wie Git jede Migration ist eine eigene Version wo man up oder down gehen kann / migrieren
+-> Hat Code zum Tables erstellen aber da DB schon besteht da DB First müssen wir Code in Migration auskommentieren
+
+<pre><code>update-database</code></pre>
+-> Dadurch wird Migration File ausgeführt wenn nicht auskommentiert würde es die Tabels erstellen 
+
+
+
+*Code First*
+-> Bei Code First muss man Context Datei etc. selbst erstellen und kein Command zum DB holen
+-> Context benötigt zwingend OnConfiguring Methode mit Connection String
+
+
+
+*Attribute*
+-> Attribute wie Not null, NVarchar(Länge 50), etc muss man bei CodeFirst bei den Modellen mit übergeben
+-> Muss über Feld oder Klasse stehen
+-> [Key] wenn ID "ID" heißt ist es automatisch ein Key ansonsten Attribut Key benötigt
+-> [Table("NAME")] zeigt an dass Klasse ein Tabel ist
+-> [Required] ist not null
+-> [StringLength(50)] zeigt an wie lange varchar zb sein darf maximal
+-> [Column("NAMEinDB")] zum umbenennen einer Spalte
+-> [NotMapped] diese Property wird nicht in DB gespeichert
+-> Für mehr nach Data Annotation suchen bei Google
+
+
+
+*Zugreifen im Program auf Attribute*
+-> Instanz von Context erstellen <pre><code>Context context = new Context();</code></pre>
+
+<pre><code>context.Filmes.ToList().ForEach(x => Console.WriteLine(x.Id + " " + x.FilmName));
+context.Schauspielers.ToList().ForEach(x => Console.WriteLine(x.Id + " " + x.Vorname + " " + x.Nachname));
+context.SchauspielerFilmes.ToList().ForEach(x => Console.WriteLine(x.FilmId + " " + x.SchauspielerId));</code></pre>
+-> Zum Ausgeben aller Daten
+
+<pre><code>Block3Context context = new Block3Context();
+Filme newFilm = new();
+newFilm.FilmName = "Godzilla";
+newFilm.Erscheinungsjahr = 2004;
+
+context.Filmes.Add(newFilm);
+
+context.SaveChanges(); //Übernimmt Änderungen in die Datenbank</code></pre>
+-> neuer Film
+
+<pre><code>Schauspieler newActor = new();
+
+newActor.Vorname = "Hugo";
+newActor.Nachname = "Weaver";
+
+context.Schauspielers.Add(newActor);
+
+
+
+SchauspielerFilme newLink = new();
+
+newLink.SchauspielerId = newActor.Id;
+newLink.FilmId = context.Filmes.First(x => x.FilmName == "Godzilla").Id;
+
+context.SchauspielerFilmes.Add(newLink);
+
+
+context.SaveChanges();</code></pre>
+->neuer Actor und neue Zwischentabelle
+
+<pre><code>//Komplexere Abfrage mit LINQ
+context.SchauspielerFilmes
+    .ToList()
+    .FindAll(fs => fs.Schauspieler.Nachname == "Weaver") // &&fs.Schauspieler.Nachname == "Reeves"
+    .ToList()
+    .ForEach(x => Console.WriteLine(x.Film.FilmName));</code></pre>
+
+<pre><code>//Falls Crash mit include
+context.SchauspielerFilmes
+    .Include(fs => fs.Schauspieler)
+    .Include(fs => fs.Film)
+    .Where(fs => fs.Schauspieler.Nachname == "Weaver") // &&fs.Schauspieler.Nachname == "Reeves"
+    .ToList()
+    .ForEach(x => Console.WriteLine(x.Film.FilmName));</code></pre>
+
+<pre><code>var verknuepfung = new SchauspielerFilme {
+    Filme = new Filme {
+        Name = "isahgo"
+   },
+   Schauspieler = new Schauspieler {
+        Name = "asdhigo"
+   }
+};</code></pre>
